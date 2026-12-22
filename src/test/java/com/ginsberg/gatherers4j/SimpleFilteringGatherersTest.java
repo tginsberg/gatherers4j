@@ -16,12 +16,15 @@
 
 package com.ginsberg.gatherers4j;
 
+import com.ginsberg.gatherers4j.test.ParallelAndSequentialTest;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.stream.Stream;
 
+import static com.ginsberg.gatherers4j.test.ParallelAndSequentialTest.NULL;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class SimpleFilteringGatherersTest {
@@ -53,16 +56,13 @@ class SimpleFilteringGatherersTest {
             assertThat(output).isEmpty();
         }
 
-        @Test
-        void someNullsShouldBeRemoved() {
-            // Arrange
-            final Stream<String> input = Stream.of(null, "a", null, "b", "c", null);
-
+        @ParallelAndSequentialTest(values = {NULL, "a", NULL, "b", "c", NULL, "d", NULL, NULL, "e", "f", NULL})
+        void someNullsShouldBeRemoved(final Stream<@Nullable String> input) {
             // Act
             final List<String> output = input.gather(Gatherers4j.filterNotNull()).toList();
 
             // Assert
-            assertThat(output).containsExactly("a", "b", "c");
+            assertThat(output).containsExactly("a", "b", "c", "d", "e", "f");
         }
 
         @Test

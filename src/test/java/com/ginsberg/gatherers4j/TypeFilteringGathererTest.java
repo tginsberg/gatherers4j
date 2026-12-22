@@ -16,15 +16,27 @@
 
 package com.ginsberg.gatherers4j;
 
+import static com.ginsberg.gatherers4j.test.ParallelAndSequentialTest.NULL;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import com.ginsberg.gatherers4j.test.ParallelAndSequentialTest;
 import java.util.List;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 
 class TypeFilteringGathererTest {
+
+    @ParallelAndSequentialTest(values = {"a", NULL, "b", "c", NULL, "d", "e", NULL, "f"})
+    void dropsNullElements(final Stream<@Nullable Object> input) {
+        // Act
+        final List<String> output = input.gather(Gatherers4j.filterInstanceOf(String.class)).toList();
+
+        // Assert
+        assertThat(output).containsExactly("a", "b", "c", "d", "e", "f");
+    }
 
     @Test
     void multipleTypes() {

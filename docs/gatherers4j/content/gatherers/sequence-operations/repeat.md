@@ -4,7 +4,7 @@ linkTitle: "repeat()"
 show_in_table: true
 category: Sequence Operations
 description: Repeatedly emit the input stream to the output stream a given number of times.
-infinite_streams: holds-all
+infinite_streams: repeat
 
 ---
 
@@ -12,8 +12,9 @@ infinite_streams: holds-all
 
 For a version of this Gatherer that repeats infinitely, see [`repeatInfinitely()`](/gatherers4j/gatherers/sequence-operations/repeatinfinitely/).
 
-A `repeats` of 1 emits the input stream once. A `repeats` of 0 emits nothing and stops reading the input stream
-immediately, so it works on infinite streams.
+The first copy of each element is emitted as it arrives, and later copies are emitted after the input stream ends. A
+`repeats` of 1 emits the input stream once and keeps nothing in memory. A `repeats` of 0 emits nothing and stops
+reading the input stream immediately. Both work on infinite streams.
 
 **Signature**
 

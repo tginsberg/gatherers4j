@@ -22,6 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -98,6 +99,82 @@ class RepeatingGathererTest {
         assertThatIllegalArgumentException().isThrownBy(() ->
                 RepeatingGatherer.ofFinite(repeats)
         ).withMessage("Number of repeats must not be negative");
+    }
+
+    @Test
+    @Timeout(5)
+    void emitsFirstCopyOfInfiniteStream() {
+        // Arrange
+        final Stream<Integer> input = Stream.iterate(0, i -> i + 1);
+
+        // Act
+        final List<Integer> output = input
+                .gather(Gatherers4j.repeat(3))
+                .limit(5)
+                .toList();
+
+        // Assert
+        assertThat(output).containsExactly(0, 1, 2, 3, 4);
+    }
+
+    @Test
+    @Timeout(5)
+    void infiniteRepeatsEmitFirstCopyOfInfiniteStream() {
+        // Arrange
+        final Stream<Integer> input = Stream.iterate(0, i -> i + 1);
+
+        // Act
+        final List<Integer> output = input
+                .gather(Gatherers4j.repeatInfinitely())
+                .limit(5)
+                .toList();
+
+        // Assert
+        assertThat(output).containsExactly(0, 1, 2, 3, 4);
+    }
+
+    @Test
+    void oneRepeatEmitsInputOnce() {
+        // Arrange
+        final Stream<String> input = Stream.of("A", "B", "C");
+
+        // Act
+        final List<String> output = input.gather(Gatherers4j.repeat(1)).toList();
+
+        // Assert
+        assertThat(output).containsExactly("A", "B", "C");
+    }
+
+    @Test
+    void stopsReadingInputWhenDownstreamRejectsDuringFirstCopy() {
+        // Arrange
+        final AtomicInteger pulled = new AtomicInteger();
+        final Stream<String> input = Stream.of("A", "B", "C", "D").peek(_ -> pulled.incrementAndGet());
+
+        // Act
+        final List<String> output = input
+                .gather(Gatherers4j.repeat(3))
+                .limit(2)
+                .toList();
+
+        // Assert
+        assertThat(output).containsExactly("A", "B");
+        assertThat(pulled).hasValue(2);
+    }
+
+    @Test
+    void stopsWhenDownstreamRejectsDuringLaterCopy() {
+        // Arrange
+        final Stream<String> input = Stream.of("A", "B", "C");
+
+        // Act
+        final List<String> output = input
+                .gather(Gatherers4j.repeat(3))
+                .limit(5)
+                .toList();
+
+        // Assert
+        assertThat(output).containsExactly("A", "B", "C", "A", "B");
     }
 
     @Test

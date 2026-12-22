@@ -16,16 +16,20 @@ Jupiter, AssertJ, ErrorProne and NullAway (errors in main code, disabled in test
 | One test class | `./gradlew test --tests "com.ginsberg.gatherers4j.TakeUntilGathererTest"` |
 | Build on another JDK | `./gradlew build -PjavaVersion=27` |
 | Mutation testing | `./gradlew pitest` (fails below 75% mutation score or 80% line coverage) |
+| Trusted mutation score | `rm -rf build/pitHistory && ./gradlew pitest` (incremental history can report stale survivors) |
 | Benchmarks | `./gradlew jmh` |
-| Preview the docs site | `docs/gatherers4j/start.sh` (needs extended Hugo 0.160.1 or newer, plus npm) |
+| Install Hugo into `docs/hugo/` | `(cd docs && ./local_install_hugo.sh 0.166.0)` (the version CI uses) |
+| Preview the docs site | `docs/gatherers4j/start.sh` (a long-running server; needs extended Hugo 0.160.1 or newer, plus npm) |
+| Check the docs build | `cd docs/gatherers4j && PATH="$PWD/node_modules/.bin:$PATH" ../hugo/hugo --destination "$(mktemp -d)"` (run `start.sh` once first to install npm dependencies) |
 
 ## Layout
 
 ```
 src/main/java/com/ginsberg/gatherers4j/
     Gatherers4j.java                 the facade: every public factory method lives here
-    *Gatherer.java, *Gatherers.java  implementations (a *Gatherers file holds several small ones)
-    dto/, enums/                     exported, so public API
+    *Gatherer.java, *Gatherers.java  implementations (a *Gatherers file holds several small ones), plus a few
+                                     helpers such as StatisticAccumulators and IndexedAccumulatorFunction
+    dto/, enums/                     exported, so public API, as are the public types in the root package
     util/                            not exported: GathererUtils, CircularBuffer, MathUtils
 src/test/java/com/ginsberg/gatherers4j/
     test/, util/                     shared test helpers
@@ -68,9 +72,16 @@ anyway.
 - **Integrator:** use `Integrator.ofGreedy(...)` unless the gatherer can stop early on its own, as `takeUntil` does.
   Return the result of `downstream.push(...)` or `!downstream.isRejecting()`.
 - **Pushing many elements:** use `GathererUtils.pushAll`, which stops as soon as the downstream rejects.
-- **Combiner:** implement `combiner()` only when the gatherer emits nothing until its finisher and its state merges
-  exactly, as in `FrequencyGatherer` and `UniquelyOccurringGatherer`. A gatherer that emits per element can't have a
-  correct combiner, so leave the default.
+- **Parallelism:** a gatherer runs in parallel only when its `combiner()` is not `Gatherer.defaultCombiner()`.
+  - A stateless gatherer is built with `Gatherer.of(Integrator)`, which supplies a combiner, as `filterNotNull()`,
+    `filterInstanceOf()` and `crossWith()` are. A stateful one built from lambdas uses `Gatherer.ofSequential(...)`.
+  - A stateful gatherer implements `combiner()` only when it emits nothing until its finisher and its state merges
+    exactly, as in `FrequencyGatherer`, `DistinctKeyGatherer`, `SmallestLargestGatherer` and `takeLastWhile()`. A
+    stateful gatherer that emits per element can't have a correct combiner, so it keeps the default. When only some
+    modes qualify, return `Gatherer.defaultCombiner()` for the rest, as `EnsureMatchGatherer` does for `Any`.
+  - On a parallel stream the JDK runs every gather stage to completion before a later `limit()` applies, whatever its
+    combiner (`GathererOp.opIsStateful()` is always `true`). A gatherer whose output can be infinite, such as
+    `repeatInfinitely()` or `crossWith()` with an infinite `Iterable`, runs out of memory there instead of stopping.
 - **Argument validation:** in the constructor or factory method, never in the integrator. Null arguments use
   `GathererUtils.mustNotBeNull(arg, "Predicate must not be null")`, not `Objects.requireNonNull`. Other invalid values
   throw `IllegalArgumentException` naming the parameter and the rule: "Window size must be greater than 1".
@@ -143,7 +154,9 @@ them:
 - Cover: an empty stream, a single element, null elements, each fluent option, every null argument with its exact
   message (`assertThatIllegalArgumentException().isThrownBy(...).withMessage("...")`), and invalid numeric arguments
   with `@ParameterizedTest` and `@ValueSource`.
-- A gatherer with a `combiner()` is tested with `@ParallelAndSequentialTest(values = {...})` from the `test` package.
+- A gatherer that can run in parallel (its combiner is not `Gatherer.defaultCombiner()`, so its docs page has
+  `parallel: true`) has at least one `@ParallelAndSequentialTest(values = {...})` test, from the `test` package. Put
+  null elements in `values` with `ParallelAndSequentialTest.NULL`.
 - Compare `BigDecimal` with `.usingComparatorForType(BigDecimal::compareTo, BigDecimal.class)`, and records holding
   them with `.usingRecursiveFieldByFieldElementComparator(TestUtils.BIG_DECIMAL_RECURSIVE_COMPARISON)`.
 - Run `./gradlew pitest` after adding a gatherer. A surviving mutant usually means an untested edge case.
@@ -156,6 +169,10 @@ Every public factory method needs, in the same change:
    Copy the front matter and section layout from a page in the same directory: `### Implementation Notes`,
    `**Signature(s)**`, an `**Additional Methods**` table for fluent options, then `### Examples` with one `####` per
    example and the output in a trailing `// [...]` comment. Link JDK types with the `jdklink` shortcode.
+   Set the two front matter markers for this gatherer rather than copying a neighbor's: `infinite_streams: <key>`
+   when it can't run on an infinite stream or has a caveat there (keys and wording in
+   `docs/gatherers4j/data/infinite_streams.yaml`; an unknown key fails the build), and `parallel: true` only when its
+   combiner is not the default (rule in `docs/gatherers4j/data/parallel.yaml`).
 2. **A README row** in the matching category table, alphabetical, linking to
    `https://tginsberg.github.io/gatherers4j/gatherers/<category-directory>/<methodname, lowercased>/`.
 3. **A changelog bullet** under the unreleased version in `docs/gatherers4j/content/changelog/_index.md`. Call out

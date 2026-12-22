@@ -52,14 +52,16 @@ class RepeatingGatherer<INPUT extends @Nullable Object>
 
     @Override
     public Supplier<RepeatingGatherer.State<INPUT>> initializer() {
-        return () -> new State<>(repeats);
+        return () -> new State<>(repeats == INFINITE ? INFINITE : repeats - 1);
     }
 
     @Override
     public Integrator<RepeatingGatherer.State<INPUT>, INPUT, INPUT> integrator() {
         return Integrator.ofGreedy((state, element, downstream) -> {
-            state.theStream.add(element);
-            return !downstream.isRejecting();
+            if (state.repeatsRemaining != 0) {
+                state.theStream.add(element);
+            }
+            return downstream.push(element);
         });
     }
 

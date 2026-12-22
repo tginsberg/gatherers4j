@@ -17,6 +17,7 @@
 package com.ginsberg.gatherers4j;
 
 import com.ginsberg.gatherers4j.dto.Pair;
+import com.ginsberg.gatherers4j.test.ParallelAndSequentialTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
@@ -32,6 +33,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class CrossGathererTest {
+
+    @ParallelAndSequentialTest(values = {"A", "B", "C", "D", "E", "F", "G", "H"})
+    void crossesInOrder(final Stream<String> input) {
+        // Arrange
+        final List<Integer> cross = List.of(1, 2);
+
+        // Act
+        final List<String> output = input
+                .gather(Gatherers4j.crossWith(cross))
+                .map(pair -> pair.first() + pair.second())
+                .toList();
+
+        // Assert
+        assertThat(output).containsExactly(
+                "A1", "A2", "B1", "B2", "C1", "C2", "D1", "D2",
+                "E1", "E2", "F1", "F2", "G1", "G2", "H1", "H2"
+        );
+    }
 
     @Nested
     class FromIterable {

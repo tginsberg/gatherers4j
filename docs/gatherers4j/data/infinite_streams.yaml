@@ -92,8 +92,17 @@ finite-source:
   text: >-
     The input stream may be infinite, but `source` may not, because every input element is paired with every element of
     `source`. The one exception is an infinite `Iterable` when the downstream stops early, for example with `limit()`,
-    and then the output only ever pairs the first input element. The `Iterator` and `Stream` forms read all of `source`
-    into a list as soon as the gatherer is created.
+    and then the output only ever pairs the first input element. That exception holds only on a sequential stream: on
+    a parallel stream, `limit()` does not stop the gatherer early, so an infinite `Iterable` runs until memory runs out.
+    The `Iterator` and `Stream` forms read all of `source` into a list as soon as the gatherer is created.
+
+repeat:
+  level: info
+  title: Repeats start when the stream ends
+  text: >-
+    This gatherer emits the first copy of each element as it arrives, so it works on an infinite stream, but it keeps
+    every element in memory to repeat later, and the repeats start only when the stream ends. On an infinite stream
+    the repeats never appear, and memory grows without bound.
 
 grows-with-length:
   level: info

@@ -14,8 +14,11 @@ no_list: true
 + Implement `rank()`, `rankBy()`, `denseRank()`, and `denseRankBy()`.
 + Implement `takeWhileIndexed()`, `dropWhileIndexed()`, and `flatMapIndexed()`, index-aware versions of the JDK's `takeWhile()`, `dropWhile()`, and `flatMap()`.
 + Implement `distinctLatestBy()`, which emits the latest element for each distinct value of the mapping function, in the position where that value first appeared. Unlike `distinctBy()`, it emits nothing until the input stream ends.
++ `repeat()` and `repeatInfinitely()` now emit the first copy of each element as it arrives, instead of emitting nothing until the input stream ends.
 + Docs: More accurately call out when infinite streams are not supported.
 + Docs: Mark gatherers that can run in parallel.
++ Docs: Note that `crossWith()` with an infinite `Iterable` only stops early on a sequential stream. On a parallel stream, `limit()` does not stop it, and it runs out of memory.
++ Docs: Note that `repeatInfinitely()` can only be stopped by a downstream operation such as `limit()` on a sequential stream. On a parallel stream it never ends and runs out of memory.
 + Fix `ensureSize()` with `Size.Equals`, `Size.LessThan`, or `Size.LessThanOrEqualTo` reading the rest of the input stream after the size could no longer be met. It now stops reading at that point, so on an infinite stream it fails (or emits its `orElse()` replacement) instead of running forever.
 + A count of 0 is now valid wherever it has an obvious meaning, so a computed count no longer needs a special case.
 + Fix `rotate()` with a distance of `Integer.MIN_VALUE`.
