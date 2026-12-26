@@ -406,6 +406,26 @@ public abstract class Gatherers4j {
         );
     }
 
+    /// Replace each null element with the next non-null element after it. Trailing nulls, which have no later non-null
+    /// element to copy, pass through as null, so the output is the same length as the input. A run of nulls is held
+    /// until the next non-null element arrives, so on an infinite stream that becomes all nulls, nothing more is emitted.
+    ///
+    /// @param <INPUT> Type of elements in the input and output stream
+    /// @return A non-null `Gatherer`
+    public static <INPUT extends @Nullable Object> Gatherer<INPUT, ?, INPUT> fillBackward() {
+        return FillGatherers.fillBackward();
+    }
+
+    /// Replace each null element with the most recent non-null element before it. Leading nulls, which have no earlier
+    /// non-null element to copy, pass through as null, so the output is the same length as the input. To replace the
+    /// leading nulls with a default, follow this gatherer with `map(e -> e == null ? defaultValue : e)`.
+    ///
+    /// @param <INPUT> Type of elements in the input and output stream
+    /// @return A non-null `Gatherer`
+    public static <INPUT extends @Nullable Object> Gatherer<INPUT, ?, INPUT> fillForward() {
+        return FillGatherers.fillForward();
+    }
+
     /// Filter a stream according to the given `predicate`, which takes both the item being examined,
     /// and its index.
     ///
