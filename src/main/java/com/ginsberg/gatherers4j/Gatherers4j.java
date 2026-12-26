@@ -40,6 +40,7 @@ import java.util.function.BiPredicate;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToLongFunction;
 import java.util.random.RandomGenerator;
 import java.util.stream.Gatherer;
 import java.util.stream.Stream;
@@ -53,6 +54,29 @@ public abstract class Gatherers4j {
 
     private Gatherers4j() {
         // No
+    }
+
+    /// Group consecutive elements of the input stream into `List` batches whose total weight does not exceed `maxWeight`.
+    /// The `weigher` is called exactly once per element to determine its weight.
+    ///
+    /// When the next element would push the current batch over `maxWeight`, the current batch is emitted and a new batch
+    /// is started with that element. An element that weighs more than `maxWeight` on its own is emitted in a batch of
+    /// its own, unless `failOnOversize()` is called, in which case the stream fails. Elements with a weight of zero join
+    /// the current batch. A negative weight is rejected with an `IllegalStateException`.
+    ///
+    /// Call `withMaxCount()` to also limit the number of elements in each batch.
+    ///
+    /// The lists emitted to the output stream are unmodifiable and never empty.
+    ///
+    /// @param <INPUT> Type of elements in the input stream
+    /// @param maxWeight The maximum total weight of a batch, must be greater than 0
+    /// @param weigher A non-null function returning the weight of each element, which must not be negative
+    /// @return A non-null `BatchByWeightGatherer`
+    public static <INPUT extends @Nullable Object> BatchByWeightGatherer<INPUT> batchByWeight(
+            final long maxWeight,
+            final ToLongFunction<? super INPUT> weigher
+    ) {
+        return new BatchByWeightGatherer<>(maxWeight, weigher);
     }
 
     /// Cross every element of the input stream with every element of the given `Iterable`, emitting them

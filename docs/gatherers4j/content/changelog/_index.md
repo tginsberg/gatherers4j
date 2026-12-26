@@ -15,6 +15,7 @@ no_list: true
 + Implement `takeWhileIndexed()`, `dropWhileIndexed()`, and `flatMapIndexed()`, index-aware versions of the JDK's `takeWhile()`, `dropWhile()`, and `flatMap()`.
 + Implement `distinctLatestBy()`, which emits the latest element for each distinct value of the mapping function, in the position where that value first appeared. Unlike `distinctBy()`, it emits nothing until the input stream ends.
 + Implement `fillForward()`, and `fillBackward()`
++ Implement `batchByWeight()`, which groups consecutive elements into batches whose total weight, as measured by a `ToLongFunction`, does not exceed `maxWeight`. An element heavier than `maxWeight` gets a batch of its own unless `failOnOversize()` is called, which throws an `IllegalStateException`. Call `withMaxCount()` to also limit the number of elements in each batch.
 + Improvement: `repeat()` and `repeatInfinitely()` now emit the first copy of each element as it arrives, instead of emitting nothing until the input stream ends.
 + Docs: More accurately call out when infinite streams are not supported.
 + Docs: Mark gatherers that can run in parallel.
